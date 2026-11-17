@@ -11,8 +11,8 @@ constexpr int WINDOW_PIXEL_HEIGHT = GAME_WINDOW_HEIGHT;
 constexpr double SPF = 0.1; // Second Per Frame
 
 // 遊戲中的時間設定（秒）
-constexpr double BOMB_LIFETIME_SEC = 5.0;
-constexpr double GHOST_DURATION_SEC = 10.0;
+constexpr double BOMB_LIFETIME_SEC = 3.0;
+constexpr double GHOST_DURATION_SEC = 6.0;
 constexpr double MEDICINE_LIFETIME_SEC = GHOST_DURATION_SEC;
 
 // 把秒數換成幀數，所有計時都以幀為單位

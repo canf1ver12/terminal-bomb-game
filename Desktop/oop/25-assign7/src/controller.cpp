@@ -34,11 +34,57 @@ void configure_terminal() {
     std::atexit(reset_terminal);
 }
 
-int read_input() {
+// 這一幀讀到的所有按鍵
+struct FrameInput {
+    bool quit = false;
+    char lastChar = 0;
+    Direction wasd = NONE;
+    Direction arrow = NONE;
+};
+
+Direction wasdToDir(char key) {
+    switch (key) {
+        case 'w': case 'W': return UP;
+        case 'a': case 'A': return LEFT;
+        case 's': case 'S': return DOWN;
+        case 'd': case 'D': return RIGHT;
+        default: return NONE;
+    }
+}
+
+Direction arrowToDir(char code) {
+    switch (code) {
+        case 'A': return UP;
+        case 'B': return DOWN;
+        case 'C': return RIGHT;
+        case 'D': return LEFT;
+        default: return NONE;
+    }
+}
+
+// 方向鍵會送出 ESC [ A~D 三個字元，要和單獨的 ESC 分開
+FrameInput read_input() {
     fflush(stdout);
+    std::cout << std::flush;
     char buf[4096]; // maximum input buffer
     int n = read(STDIN_FILENO, buf, sizeof(buf));
-    return n > 0 ? buf[n - 1] : -1;
+    FrameInput input;
+    for (int i = 0; i < n; ++i) {
+        if (buf[i] == 27) {
+            if (i + 2 < n && (buf[i + 1] == '[' || buf[i + 1] == 'O')) {
+                Direction dir = arrowToDir(buf[i + 2]);
+                if (dir != NONE) input.arrow = dir;
+                i += 2;
+            } else {
+                input.quit = true;
+            }
+            continue;
+        }
+        input.lastChar = buf[i];
+        Direction dir = wasdToDir(buf[i]);
+        if (dir != NONE) input.wasd = dir;
+    }
+    return input;
 }
 
 } // namespace
@@ -52,6 +98,37 @@ void Controller::run() {
     std::ios::sync_with_stdio(0);
     configure_terminal();
 
+    int playerCount = chooseMode();
+    if (playerCount == 0) return;
+
+    GameManager game(playerCount);
+    if (playGame(game)) {
+        showResult(game);
+    }
+}
+
+int Controller::chooseMode() {
+    std::cout << "\033[2J\033[H"
+              << "  💣 炸彈大作戰 💣\n\n"
+              << "  在有圍牆的地圖上收集 " << GameManager::STAR_TARGET << " 顆 ⭐，小心 💣！\n"
+              << "  踩到炸彈會變成鬼魂，要在 " << static_cast<int>(GHOST_DURATION_SEC)
+              << " 秒內吃到 💊 才能復活。\n\n"
+              << "  [1] 單人模式（挑戰最快過關時間）\n"
+              << "  [2] 雙人對戰（P1 用 WASD，P2 用方向鍵，先拿到 "
+              << GameManager::STAR_TARGET << " 顆的人贏）\n"
+              << "  [ESC] 離開\n\n";
+    printLeaderboard(0);
+
+    while (true) {
+        FrameInput input = read_input();
+        if (input.quit) return 0;
+        if (input.lastChar == '1') return 1;
+        if (input.lastChar == '2') return 2;
+        std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    }
+}
+
+bool Controller::playGame(GameManager& game) {
     using Clock = std::chrono::steady_clock;
     const auto frameDuration =
         std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(SPF));
@@ -59,46 +136,72 @@ void Controller::run() {
     // Main loop
     while (true) {
         auto start = Clock::now();
-        int input = read_input();
+        FrameInput input = read_input();
         // ESC to exit program
-        if(input==27)break;
+        if (input.quit) return false;
 
-        Direction dir = inputToDir(input);
-        if (dir != NONE){
-            _game.handleInput(dir);
+        if (game.playerCount() == 1) {
+            // 單人模式 WASD 和方向鍵都能用
+            Direction dir = input.wasd != NONE ? input.wasd : input.arrow;
+            if (dir != NONE) game.handleInput(0, dir);
+        } else {
+            if (input.wasd != NONE) game.handleInput(0, input.wasd);
+            if (input.arrow != NONE) game.handleInput(1, input.arrow);
         }
 
-        _game.update();
+        game.update();
         _view.resetLatest();
-        _game.updateView(_view);
+        game.updateView(_view);
         _view.render();
 
-        if (_game.isGameOver()) {
-            std::cout << "\nGame Over. You lose.\n" << std::flush;
-            break;
-        }
-        if (_game.isWin()) {
-            std::cout << "\nYou Win!\n" << std::flush;
-            break;
-        }
+        if (game.isOver()) return true;
 
         // frame rate normalization
         std::this_thread::sleep_until(start + frameDuration);
     }
 }
 
-Direction Controller::inputToDir(int keyInput){
-    if(keyInput == 'w' || keyInput == 'W'){
-        return UP;
+void Controller::showResult(const GameManager& game) {
+    int winner = game.winner();
+    char time[32];
+    std::snprintf(time, sizeof(time), "%.1f", game.elapsedSeconds());
+    std::cout << "\n";
+
+    if (game.playerCount() == 1) {
+        if (winner == 0) {
+            int rank = _scoreboard.add(game.elapsedSeconds());
+            std::cout << "  🏆 過關！用時 " << time << " 秒";
+            if (rank == 1) std::cout << "，新紀錄！";
+            else if (rank > 0) std::cout << "，排行榜第 " << rank << " 名！";
+            std::cout << "\n\n";
+            printLeaderboard(rank);
+        } else {
+            std::cout << "  💀 Game Over！收集了 " << game.stars(0) << " 顆星星，撐了 " << time << " 秒\n\n";
+            printLeaderboard(0);
+        }
+    } else {
+        if (winner >= 0) {
+            std::cout << "  🏆 P" << winner + 1 << " 獲勝！";
+        } else {
+            std::cout << "  🤝 平手！";
+        }
+        std::cout << "  比數 P1 " << game.stars(0) << " : " << game.stars(1) << " P2\n\n";
     }
-    if(keyInput == 'a' || keyInput == 'A'){
-        return LEFT;
+    std::cout << std::flush;
+}
+
+void Controller::printLeaderboard(int highlightRank) {
+    std::cout << "  🏆 單人排行榜（最快過關時間）\n";
+    const auto& times = _scoreboard.top();
+    if (times.empty()) {
+        std::cout << "     還沒有紀錄\n";
     }
-    if(keyInput == 's' || keyInput == 'S'){
-        return DOWN;
+    for (std::size_t i = 0; i < times.size(); i++) {
+        char line[64];
+        std::snprintf(line, sizeof(line), "     %zu. %6.1f 秒", i + 1, times[i]);
+        std::cout << line;
+        if (static_cast<int>(i) + 1 == highlightRank) std::cout << "  ← 你";
+        std::cout << "\n";
     }
-    if(keyInput == 'd' || keyInput == 'D'){
-        return RIGHT;
-    }
-    return NONE;
+    std::cout << std::flush;
 }

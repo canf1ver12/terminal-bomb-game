@@ -11,14 +11,15 @@ public:
     View();
     void render();
     void updateGameObject(GameObject*);
-    void setStatus(const std::string& status);
+    // 地圖右邊的計分板，每個元素是一行
+    void setSidePanel(const std::vector<std::string>& lines);
     void resetLatest();
 private:
     int _termWidth;
     int _termHeight;
     std::vector<std::vector<std::string>> latest_map, last_map;
     std::vector<std::vector<Color>>       latest_bg_color, last_bg_color;
-    std::string latest_status, last_status;
+    std::vector<std::string> latest_panel, last_panel;
     static std::pair<int, int> get_terminal_size();
 };
 

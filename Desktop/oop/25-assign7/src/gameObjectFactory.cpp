@@ -1,18 +1,33 @@
 #include "gameObjectFactory.h"
 #include "iconFactory.h"
 
-std::unique_ptr<Player> SimpleGameObjectFactory::playerObject(Position pos) {
-    return std::make_unique<Player>(IconFactory::NxMColor(Size(1, 1), RED), pos);
+namespace {
+
+Icon emoji(const std::string& str) {
+    return IconFactory::NxMColor(Size(1, 1), NOCHANGE, str);
+}
+
+} // namespace
+
+std::unique_ptr<Player> SimpleGameObjectFactory::playerObject(int index, Position pos) {
+    if (index == 0) {
+        return std::make_unique<Player>(emoji("😋"), emoji("👻"), pos);
+    }
+    return std::make_unique<Player>(emoji("😎"), emoji("👽"), pos);
 }
 
 std::unique_ptr<Bomb> SimpleGameObjectFactory::bombObject(Position pos) {
-    return std::make_unique<Bomb>(IconFactory::NxMColor(Size(1, 1), BLUE), pos);
+    return std::make_unique<Bomb>(emoji("💣"), pos);
 }
 
 std::unique_ptr<Star> SimpleGameObjectFactory::starObject(Position pos) {
-    return std::make_unique<Star>(IconFactory::NxMColor(Size(1, 1), YELLOW), pos);
+    return std::make_unique<Star>(emoji("⭐"), pos);
 }
 
 std::unique_ptr<Medicine> SimpleGameObjectFactory::medicineObject(Position pos) {
-    return std::make_unique<Medicine>(IconFactory::NxMColor(Size(1, 1), GREEN), pos);
+    return std::make_unique<Medicine>(emoji("💊"), pos);
+}
+
+std::unique_ptr<Wall> SimpleGameObjectFactory::wallObject(Position pos) {
+    return std::make_unique<Wall>(emoji("🧱"), pos);
 }

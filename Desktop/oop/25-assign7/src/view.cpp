@@ -57,8 +57,8 @@ void View::updateGameObject(GameObject* obj) {
     }
 }
 
-void View::setStatus(const std::string& status) {
-    latest_status = status;
+void View::setSidePanel(const std::vector<std::string>& lines) {
+    latest_panel = lines;
 }
 
 void View::render(){
@@ -71,7 +71,7 @@ void View::render(){
 
     bool dirty = (   last_map      != latest_map
         || last_bg_color != latest_bg_color
-        || last_status   != latest_status);
+        || last_panel    != latest_panel);
     // 視窗大小改變時畫面已被清掉，即使內容沒變也要重畫
     if (!dirty && !resized) return;
 
@@ -81,7 +81,7 @@ void View::render(){
 
     // Top line
 
-    frame += '+' + std::string(GAME_WINDOW_WIDTH * GAME_WINDOW_CELL_WIDTH, '-') + "+\n";
+    frame += '+' + std::string(GAME_WINDOW_WIDTH * GAME_WINDOW_CELL_WIDTH, '-') + "+\033[K\n";
 
     for (int r = 0; r < GAME_WINDOW_HEIGHT; ++r) {
         // Left line
@@ -111,21 +111,21 @@ void View::render(){
         }
 
 
-        // Right line
-        frame += "|\n";
+        // Right line + side panel (\033[K 清掉上一次較長的文字)
+        frame += "|";
+        if (r < static_cast<int>(latest_panel.size())) frame += "   " + latest_panel[r];
+        frame += "\033[K\n";
 
     }
     // Bottom line
-    frame += '+' + std::string(GAME_WINDOW_WIDTH * GAME_WINDOW_CELL_WIDTH, '-') + "+\n";
-    // Status line (\033[K 清掉上一次較長的文字)
-    frame += latest_status + "\033[K\n";
+    frame += '+' + std::string(GAME_WINDOW_WIDTH * GAME_WINDOW_CELL_WIDTH, '-') + "+\033[K\n";
 
     std::cout << "\033[H" << frame << std::flush;
 
 
     // update buffer
     last_map      = latest_map;
-    last_status   = latest_status;
+    last_panel    = latest_panel;
     last_bg_color = latest_bg_color;
 }
 
@@ -135,7 +135,7 @@ void View::resetLatest(){
         std::fill(latest_map[r].begin(),   latest_map[r].end(),   " ");
         std::fill(latest_bg_color[r].begin(), latest_bg_color[r].end(), Color::NOCHANGE);
     }
-    latest_status.clear();
+    latest_panel.clear();
 }
 std::pair<int,int> View::get_terminal_size() {
     int rows, cols;
