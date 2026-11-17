@@ -60,7 +60,7 @@ AnsiPrint(const char *str, Color fg, Color bg, bool hi, bool blinking) {
 
     std::string res;
 #ifdef _WIN
-    res.append(str)
+    res.append(str);
 #else
     res.append(formatStr);
     res.append(str);
@@ -103,7 +103,7 @@ AnsiPrint(const char *str, bool hi, bool blinking) {
 
     std::string res;
 #ifdef _WIN
-    res.append(str)
+    res.append(str);
 #else
     res.append(formatStr);
     res.append(str);

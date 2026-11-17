@@ -1,7 +1,5 @@
 #include <iostream>
 #include <string>
-#include <cstdlib>
-#include <ctime>
 #include "view.h"
 #include "controller.h"
 #include "AnsiPrint.h"
@@ -18,7 +16,6 @@ PrintMyID(std::string studId) {
 
 
 int main(){
-    std::srand(std::time(nullptr));
     View view;
     Controller controller(view);
     controller.run();

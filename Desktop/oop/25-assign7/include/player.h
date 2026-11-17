@@ -22,13 +22,15 @@ class Player : public GameObject {
         bool isDead() const;
         // 判斷玩家是否為鬼魂狀態
         bool isInGhostForm() const;
+        // 鬼魂狀態剩下的秒數
+        int ghostSecondsLeft() const;
 
     private:
         // 移動方向
         Direction _dir;
         bool _isGhost;
-        // 變成鬼魂狀態之後的倒數
-        int _ghostTimer;
+        // 變成鬼魂狀態之後的倒數（幀）
+        int _ghostFramesLeft;
         bool _isAlive;
 };
 

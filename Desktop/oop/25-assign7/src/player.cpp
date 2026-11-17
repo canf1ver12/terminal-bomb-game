@@ -1,19 +1,17 @@
 #include "player.h"
 #include "environment.h"
+#include <cmath>
 
-Player::Player(Icon icon, Position pos) : GameObject(icon, pos), _dir(NONE), _isGhost(false), _isAlive(true), _ghostTimer(0){}
+Player::Player(Icon icon, Position pos) : GameObject(icon, pos), _dir(NONE), _isGhost(false), _ghostFramesLeft(0), _isAlive(true){}
 
 void Player::update(){
     if (_dir == UP && _pos.y() != 0) {
         _pos.y()--;
     } else if (_dir == LEFT && _pos.x() != 0) {
-
         _pos.x()--;
     } else if (_dir == DOWN && _pos.y() < GAME_WINDOW_HEIGHT - 1) {
-
         _pos.y()++;
     } else if (_dir == RIGHT && _pos.x() < GAME_WINDOW_WIDTH - 1) {
-
         _pos.x()++;
     }
     _dir = NONE;
@@ -21,14 +19,14 @@ void Player::update(){
     tick();
 }
 
-void Player::setDirection(Direction dir){ 
+void Player::setDirection(Direction dir){
     _dir = dir;
 }
 
 void Player::tick(){
     if(_isGhost && _isAlive){
-        _ghostTimer--;
-        if(_ghostTimer <= 0){
+        _ghostFramesLeft--;
+        if(_ghostFramesLeft <= 0){
             _isAlive = false;
         }
     }
@@ -36,8 +34,8 @@ void Player::tick(){
 
 void Player::becomeGhost(){
     _isGhost = true;
-    // 10 秒內要吃到藥
-    _ghostTimer = 10;
+    // GHOST_DURATION_SEC 秒內要吃到藥
+    _ghostFramesLeft = secondsToFrames(GHOST_DURATION_SEC);
 }
 
 void Player::kill(){
@@ -46,7 +44,7 @@ void Player::kill(){
 
 void Player::recover(){
     _isGhost = false;
-    _ghostTimer = 0;
+    _ghostFramesLeft = 0;
 }
 
 bool Player::isDead() const{
@@ -55,4 +53,8 @@ bool Player::isDead() const{
 
 bool Player::isInGhostForm() const{
     return _isGhost;
+}
+
+int Player::ghostSecondsLeft() const{
+    return static_cast<int>(std::ceil(_ghostFramesLeft * SPF));
 }

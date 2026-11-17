@@ -2,7 +2,6 @@
 #define MEDICINE_H
 
 #include "timeObject.h"
-#include <ctime>
 #include <vector>
 
 class Medicine : public TimeObject {
@@ -12,8 +11,7 @@ public:
     // 判斷倒計時是否結束
     bool isExpired() const;
 private:
-    int _frameCount;
-    vector<Color> _flashColors;
+    std::vector<Color> _flashColors;
 };
 
 #endif

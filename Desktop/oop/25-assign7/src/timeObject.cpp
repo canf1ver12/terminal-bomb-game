@@ -1,15 +1,18 @@
 #include "timeObject.h"
+#include "environment.h"
 
 TimeObject::TimeObject(Icon icon, Position pos)
-    : GameObject(icon, pos) {
-    _timer = time(nullptr);
+    : GameObject(icon, pos), _elapsedFrames(0) {
+}
+
+void TimeObject::update() {
+    ++_elapsedFrames;
 }
 
 void TimeObject::resetTimer() {
-    _timer = time(nullptr);
+    _elapsedFrames = 0;
 }
 
-bool TimeObject::isExpired(double limit) const {
-    time_t now = time(nullptr);
-    return difftime(now, _timer) >= limit;
+bool TimeObject::isExpired(double limitSec) const {
+    return _elapsedFrames >= secondsToFrames(limitSec);
 }
