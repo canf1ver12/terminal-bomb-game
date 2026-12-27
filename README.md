@@ -14,6 +14,42 @@
 
 ---
 
+## 使用技術 (Tech Stack)
+
+- C++17
+- CMake 3.10 以上
+- `termios` 處理終端機鍵盤輸入，ANSI escape code 繪製畫面
+- macOS 上會連結 `iconv`
+
+---
+
+## 安裝與執行 (Getting Started)
+
+### 環境需求
+
+- CMake 3.10 以上
+- 支援 C++17 的編譯器，例如 Apple clang 或 g++
+- 能顯示 emoji 的終端機，例如 macOS 的 Terminal 或 iTerm2
+
+### 安裝步驟
+
+```bash
+git clone https://github.com/canf1ver12/terminal-bomb-game.git
+cd terminal-bomb-game
+cmake -S . -B build
+cmake --build build
+```
+
+### 啟動
+
+```bash
+./build/exec
+```
+
+請直接在終端機執行，並把視窗開大一點，地圖和右邊的計分板才能完整顯示
+
+---
+
 ## 遊戲模式
 
 開始時選擇模式：
@@ -45,3 +81,14 @@
 4. 踩到炸彈會變成鬼魂狀態（限時 6 秒），該炸彈會移到別處，地圖上會出現一顆藥（誰都可以吃）
 5. 鬼魂吃到藥就能恢復；6 秒內沒吃到藥，或鬼魂狀態下再踩到炸彈就會陣亡
 6. 單人模式收集 10 顆星星就過關，過關時間會記錄到排行榜
+
+---
+
+## 專案結構 (Project Structure)
+
+```
+.
+├── CMakeLists.txt   # 建置設定
+├── include/         # 標頭檔
+└── src/             # 原始碼，進入點是 main.cpp
+```
