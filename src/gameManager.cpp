@@ -138,7 +138,8 @@ void GameManager::handleCollisions(Player& player) {
         }
     }
 
-    if (player.getPosition() == _star->getPosition()) {
+    // 鬼魂不能吃星星，要先吃藥復活
+    if (!player.isInGhostForm() && player.getPosition() == _star->getPosition()) {
         player.addStar();
         if (player.stars() < STAR_TARGET) {
             _star->refreshStar(randomEmptyPosition());
